@@ -2,7 +2,7 @@ using NuGet.Common;
 
 namespace Pluginz.Packages;
 
-/// <summary>Sends NuGet's log messages to <see cref="ILogger"/>.</summary>
+/// <summary>Sends NuGet's log messages to <see cref="Microsoft.Extensions.Logging.ILogger"/>.</summary>
 internal sealed class NuGetLogAdapter(Microsoft.Extensions.Logging.ILogger logger) : LoggerBase
 {
     public override void Log(ILogMessage message) =>

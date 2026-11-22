@@ -3,31 +3,24 @@ using NuGet.Versioning;
 namespace Pluginz.Components.Pages;
 
 /// <summary>
-/// Represents the browse.
+/// The NuGet browse page. It searches feeds, downloads a package, and installs a plugin that was not already present.
+/// The page stays empty when <see cref="IPluginPackageService"/> is not registered.
 /// </summary>
 public partial class Browse
 {
-    /// <summary>
-    /// Gets or sets the manager.
-    /// </summary>
+    /// <summary>Runs <see cref="IPluginManager.InstallAsync"/> after a new package has been downloaded.</summary>
     [Inject]
     public IPluginManager Manager { get; set; } = default!;
 
-    /// <summary>
-    /// Gets or sets the options.
-    /// </summary>
+    /// <summary>Decides whether the current user may manage plugins.</summary>
     [Inject]
     public IOptions<PluginzOptions> Options { get; set; } = default!;
 
-    /// <summary>
-    /// Gets or sets the services.
-    /// </summary>
+    /// <summary>Used to resolve <see cref="IPluginPackageService"/> and to check access.</summary>
     [Inject]
     public IServiceProvider Services { get; set; } = default!;
 
-    /// <summary>
-    /// Gets or sets the toasts.
-    /// </summary>
+    /// <summary>Shows download and install results.</summary>
     [Inject]
     public ToastService Toasts { get; set; } = default!;
 

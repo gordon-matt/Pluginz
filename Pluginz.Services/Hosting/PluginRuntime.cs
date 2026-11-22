@@ -47,26 +47,18 @@ public sealed class PluginRuntime
         Activate();
     }
 
-    /// <summary>
-    /// Gets the options.
-    /// </summary>
+    /// <summary>The options this runtime was created with, including the callback changes.</summary>
     public PluginzOptions Options { get; }
 
-    /// <summary>
-    /// Gets the paths.
-    /// </summary>
+    /// <summary>The absolute plugin and data paths.</summary>
     public PluginPaths Paths { get; }
 
     internal IConfiguration Configuration { get; }
 
-    /// <summary>
-    /// Gets the state store.
-    /// </summary>
+    /// <summary>The JSON store at <see cref="PluginPaths.StateFile"/>.</summary>
     public IPluginStateStore StateStore { get; }
 
-    /// <summary>
-    /// Gets the registry.
-    /// </summary>
+    /// <summary>The plugins discovered and loaded by <see cref="Create"/>.</summary>
     public IPluginRegistry Registry => RegistryInternal;
 
     internal PluginRegistry RegistryInternal { get; }
@@ -80,7 +72,17 @@ public sealed class PluginRuntime
 
     internal IReadOnlyList<(LogLevel Level, string Message, Exception? Error)> StartupLog => startupLog;
 
-    /// <summary>Discovers and loads plugins. <see cref="ConfigureServices"/> then lets them register services.</summary>
+    /// <summary>
+    /// Discovers plugins and loads the ones that are installed and enabled.
+    /// <see cref="ConfigureServices"/> then lets them register services.
+    /// </summary>
+    /// <param name="options">Paths, isolation, and failure behavior. Relative paths are resolved against <paramref name="contentRootPath"/>.</param>
+    /// <param name="configuration">The host configuration. Each plugin receives a <c>Plugins:{SystemName}</c> section from it.</param>
+    /// <param name="contentRootPath">The host content root.</param>
+    /// <param name="environmentName">The host environment name, stored on each <see cref="PluginContext"/>.</param>
+    /// <returns>A runtime whose registry already contains the scan. The plugin and data folders are created.</returns>
+    /// <exception cref="InvalidOperationException">A plugin failed to load and <see cref="PluginzOptions.ThrowOnLoadFailure"/> is set.</exception>
+    /// <exception cref="InvalidDataException">The state file exists and is not valid JSON.</exception>
     public static PluginRuntime Create(
         PluginzOptions options,
         IConfiguration configuration,
@@ -88,6 +90,10 @@ public sealed class PluginRuntime
         string environmentName) => new(options, configuration, contentRootPath, environmentName);
 
     /// <summary>Calls <see cref="IPlugin.ConfigureServices"/> on every loaded plugin, in dependency order.</summary>
+    /// <param name="services">
+    /// The host service collection. Each plugin that succeeds is also registered as <see cref="IPlugin"/> and as its concrete type.
+    /// </param>
+    /// <remarks>A plugin that throws has the services it added removed and is marked failed. The other plugins still run.</remarks>
     public void ConfigureServices(IServiceCollection services)
     {
         foreach (var entry in RegistryInternal.ActiveEntries)

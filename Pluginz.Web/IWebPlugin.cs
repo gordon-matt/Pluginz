@@ -8,11 +8,15 @@ namespace Pluginz.Web;
 public interface IWebPlugin : IPlugin
 {
     /// <summary>Adds middleware. It runs where the host calls <c>UsePluginz()</c>.</summary>
+    /// <param name="app">The application builder at that call. Middleware added here runs after the plugin's static files.</param>
+    /// <param name="context">This plugin and the host provider.</param>
     void Configure(IApplicationBuilder app, PluginRuntimeContext context)
     {
     }
 
     /// <summary>Maps endpoints. It runs where the host calls <c>MapPluginz()</c>.</summary>
+    /// <param name="endpoints">The route builder at that call.</param>
+    /// <param name="context">This plugin and the host provider.</param>
     void MapEndpoints(IEndpointRouteBuilder endpoints, PluginRuntimeContext context)
     {
     }

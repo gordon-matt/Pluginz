@@ -19,14 +19,10 @@ public sealed class PluginPaths
     /// <summary>The root for everything Pluginz writes besides the plugins themselves.</summary>
     public string DataRoot { get; }
 
-    /// <summary>
-    /// Gets the state file.
-    /// </summary>
+    /// <summary>The JSON file that records install, enable, and administrator overrides. It lives in <see cref="DataRoot"/> as <c>plugins.json</c>.</summary>
     public string StateFile => Path.Combine(DataRoot, "plugins.json");
 
-    /// <summary>
-    /// Gets the shadow root.
-    /// </summary>
+    /// <summary>Copies that plugins are loaded from when shadow copy is on. It lives in <see cref="DataRoot"/> as <c>shadow</c>.</summary>
     public string ShadowRoot => Path.Combine(DataRoot, "shadow");
 
     /// <summary>Updates that wait for the next start because the plugin is loaded from its own folder.</summary>
@@ -38,27 +34,21 @@ public sealed class PluginPaths
     /// <summary>Replaced folders wait here until they can be deleted.</summary>
     public string TrashRoot => Path.Combine(DataRoot, "trash");
 
-    /// <summary>
-    /// Creates a value from the value.
-    /// </summary>
-    /// <param name="options">The options.</param>
-    /// <param name="contentRootPath">The content root path.</param>
-    /// <returns>The plugin paths.</returns>
+    /// <summary>Resolves <see cref="PluginzOptions.PluginsPath"/> and <see cref="PluginzOptions.DataPath"/> against the content root.</summary>
+    /// <param name="options">The paths to resolve. A relative path is relative to <paramref name="contentRootPath"/>.</param>
+    /// <param name="contentRootPath">The host content root.</param>
+    /// <returns>Absolute paths. The folders are not created.</returns>
     public static PluginPaths From(PluginzOptions options, string contentRootPath) => new(
         contentRootPath,
         Path.GetFullPath(options.PluginsPath, contentRootPath),
         Path.GetFullPath(options.DataPath, contentRootPath));
 
-    /// <summary>
-    /// Gets the plugin directory.
-    /// </summary>
-    /// <param name="systemName">The system name.</param>
-    /// <returns>The plugin directory.</returns>
+    /// <summary>The folder a plugin with this system name occupies.</summary>
+    /// <param name="systemName">The system name. It is used as the folder name with no further checks.</param>
+    /// <returns>The path under <see cref="PluginsRoot"/>.</returns>
     public string PluginDirectory(string systemName) => Path.Combine(PluginsRoot, systemName);
 
-    /// <summary>
-    /// Ensures the created.
-    /// </summary>
+    /// <summary>Creates <see cref="PluginsRoot"/> and <see cref="DataRoot"/> when they are missing. The state, shadow, and staging folders are left for later.</summary>
     public void EnsureCreated()
     {
         Directory.CreateDirectory(PluginsRoot);
@@ -69,31 +59,21 @@ public sealed class PluginPaths
 /// <summary>Written to <c>.pluginz/origin.json</c> when Pluginz installs a plugin, so it can tell where it came from.</summary>
 public sealed class PluginOriginRecord
 {
-    /// <summary>
-    /// Gets or sets the origin.
-    /// </summary>
+    /// <summary>How the folder was added.</summary>
     public PluginOrigin Origin { get; set; }
 
-    /// <summary>
-    /// Gets or sets the package identifier.
-    /// </summary>
+    /// <summary>The NuGet package id. <see langword="null"/> for a folder or an archive.</summary>
     public string? PackageId { get; set; }
 
-    /// <summary>
-    /// Gets or sets the source.
-    /// </summary>
+    /// <summary>The feed name or the uploaded file name.</summary>
     public string? Source { get; set; }
 
-    /// <summary>
-    /// Gets or sets the installed utc.
-    /// </summary>
+    /// <summary>When the record was created, in UTC. The default is the current time.</summary>
     public DateTime InstalledUtc { get; set; } = DateTime.UtcNow;
 
-    /// <summary>
-    /// Attempts to read.
-    /// </summary>
-    /// <param name="pluginDirectory">The plugin directory.</param>
-    /// <returns>The read.</returns>
+    /// <summary>Reads <c>.pluginz/origin.json</c> from a plugin folder.</summary>
+    /// <param name="pluginDirectory">The plugin folder.</param>
+    /// <returns>The record, or <see langword="null"/> when the file is missing or cannot be read.</returns>
     public static PluginOriginRecord? TryRead(string pluginDirectory)
     {
         string path = Path.Combine(pluginDirectory, PluginNames.MetadataFolderName, "origin.json");
@@ -112,10 +92,8 @@ public sealed class PluginOriginRecord
         }
     }
 
-    /// <summary>
-    /// Writes the value.
-    /// </summary>
-    /// <param name="pluginDirectory">The plugin directory.</param>
+    /// <summary>Creates <c>.pluginz</c> in the plugin folder and writes this record as <c>origin.json</c>.</summary>
+    /// <param name="pluginDirectory">The plugin folder.</param>
     public void Write(string pluginDirectory)
     {
         string folder = Path.Combine(pluginDirectory, PluginNames.MetadataFolderName);

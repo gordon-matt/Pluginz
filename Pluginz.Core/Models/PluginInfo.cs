@@ -41,24 +41,16 @@ public enum PluginStatus
 /// <summary>A read-only snapshot of a plugin. Safe to cache and to pass to UI code.</summary>
 public sealed record PluginInfo
 {
-    /// <summary>
-    /// Gets or sets the system name.
-    /// </summary>
+    /// <summary>The unique key and folder name.</summary>
     public required string SystemName { get; init; }
 
-    /// <summary>
-    /// Gets or sets the friendly name.
-    /// </summary>
+    /// <summary>The name shown in the admin. An administrator override wins, then the manifest, then <see cref="SystemName"/>.</summary>
     public required string FriendlyName { get; init; }
 
-    /// <summary>
-    /// Gets or sets the group.
-    /// </summary>
+    /// <summary>The manifest group, used to group and filter plugins.</summary>
     public string? Group { get; init; }
 
-    /// <summary>
-    /// Gets or sets the version.
-    /// </summary>
+    /// <summary>The version in the manifest on disk.</summary>
     public required string Version { get; init; }
 
     /// <summary>The version that is loaded in this process, when it differs from <see cref="Version"/>.</summary>
@@ -67,34 +59,22 @@ public sealed record PluginInfo
     /// <summary>A newer version that is staged on disk and replaces <see cref="Version"/> at the next start.</summary>
     public string? PendingVersion { get; init; }
 
-    /// <summary>
-    /// Gets or sets the author.
-    /// </summary>
+    /// <summary>The author from the manifest.</summary>
     public string? Author { get; init; }
 
-    /// <summary>
-    /// Gets or sets the description.
-    /// </summary>
+    /// <summary>The description from the manifest.</summary>
     public string? Description { get; init; }
 
-    /// <summary>
-    /// Gets or sets the display order.
-    /// </summary>
+    /// <summary>The sort order. An administrator override wins over the manifest. Lower numbers come first.</summary>
     public int DisplayOrder { get; init; }
 
-    /// <summary>
-    /// Gets or sets the directory path.
-    /// </summary>
+    /// <summary>The absolute path of the plugin folder.</summary>
     public required string DirectoryPath { get; init; }
 
-    /// <summary>
-    /// Gets or sets the assembly file name.
-    /// </summary>
+    /// <summary>The main assembly file name, with the <c>{SystemName}.dll</c> default applied.</summary>
     public required string AssemblyFileName { get; init; }
 
-    /// <summary>
-    /// Gets or sets the origin.
-    /// </summary>
+    /// <summary>Where the folder came from. A folder with no origin record is <see cref="PluginOrigin.Folder"/>.</summary>
     public PluginOrigin Origin { get; init; }
 
     /// <summary>The NuGet package id, for plugins installed from a package.</summary>
@@ -103,62 +83,40 @@ public sealed record PluginInfo
     /// <summary>The feed or file that the plugin came from.</summary>
     public string? Source { get; init; }
 
-    /// <summary>
-    /// Gets or sets a value indicating whether this instance is installed.
-    /// </summary>
+    /// <summary><see langword="true"/> when an administrator has installed the plugin. The files can exist before this is set.</summary>
     public bool IsInstalled { get; init; }
 
-    /// <summary>
-    /// Gets or sets a value indicating whether this instance is enabled.
-    /// </summary>
+    /// <summary><see langword="true"/> when the installed plugin is turned on. It is still loaded only after a restart.</summary>
     public bool IsEnabled { get; init; }
 
-    /// <summary>
-    /// Gets or sets the status.
-    /// </summary>
+    /// <summary>What this process is doing with the plugin.</summary>
     public PluginStatus Status { get; init; }
 
     /// <summary>True when the host must restart for the plugin's current state to take effect.</summary>
     public bool RestartRequired { get; init; }
 
-    /// <summary>
-    /// Gets or sets the problems.
-    /// </summary>
+    /// <summary>Why the plugin is incompatible or failed to load. Empty when there is nothing to report.</summary>
     public IReadOnlyList<string> Problems { get; init; } = [];
 
-    /// <summary>
-    /// Gets or sets the dependencies.
-    /// </summary>
+    /// <summary>Other plugins the manifest requires before this one can activate.</summary>
     public IReadOnlyList<PluginDependency> Dependencies { get; init; } = [];
 
-    /// <summary>
-    /// Gets or sets the tenants.
-    /// </summary>
+    /// <summary>Tenants that may use the plugin. Empty means every tenant. An administrator override replaces the manifest.</summary>
     public IReadOnlyList<string> Tenants { get; init; } = [];
 
-    /// <summary>
-    /// Gets or sets the roles.
-    /// </summary>
+    /// <summary>Roles that may use the plugin. Empty means every role. An administrator override replaces the manifest.</summary>
     public IReadOnlyList<string> Roles { get; init; } = [];
 
-    /// <summary>
-    /// Gets or sets the tags.
-    /// </summary>
+    /// <summary>Tags from the manifest.</summary>
     public IReadOnlyList<string> Tags { get; init; } = [];
 
-    /// <summary>
-    /// Gets or sets the icon URL.
-    /// </summary>
+    /// <summary>The icon URL from the manifest.</summary>
     public string? IconUrl { get; init; }
 
-    /// <summary>
-    /// Gets or sets the project URL.
-    /// </summary>
+    /// <summary>The project URL from the manifest.</summary>
     public string? ProjectUrl { get; init; }
 
-    /// <summary>
-    /// Gets or sets the license.
-    /// </summary>
+    /// <summary>The license from the manifest.</summary>
     public string? License { get; init; }
 
     /// <summary>The settings page URL reported by the plugin, when it is loaded and has one.</summary>

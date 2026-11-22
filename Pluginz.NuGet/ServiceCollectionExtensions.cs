@@ -4,9 +4,7 @@ using Pluginz.Packages;
 
 namespace Pluginz;
 
-/// <summary>
-/// Provides extension methods for nu get service collections.
-/// </summary>
+/// <summary>Registers the NuGet search and install service.</summary>
 public static class NuGetServiceCollectionExtensions
 {
     extension(IServiceCollection services)
@@ -15,6 +13,9 @@ public static class NuGetServiceCollectionExtensions
         /// Adds <see cref="IPluginPackageService"/>, which installs plugins from NuGet packages. Call it after
         /// <c>AddPluginz</c>. Options bind from the <c>Pluginz:NuGet</c> configuration section when the host has one.
         /// </summary>
+        /// <param name="configure">Changes the options after the configuration section is bound. <see langword="null"/> keeps the bound values.</param>
+        /// <returns>The same service collection.</returns>
+        /// <remarks>The package service needs the Pluginz runtime when it is first resolved.</remarks>
         public IServiceCollection AddPluginzNuGet(Action<PluginzNuGetOptions>? configure = null)
         {
             var builder = services.AddOptions<PluginzNuGetOptions>();

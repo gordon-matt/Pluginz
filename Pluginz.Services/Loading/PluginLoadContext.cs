@@ -14,14 +14,15 @@ public sealed class PluginLoadContext : AssemblyLoadContext
     private readonly IReadOnlyCollection<string> privateAssemblies;
     private readonly string directory;
 
-    /// <summary>
-    /// Initializes a new instance of the PluginLoadContext class.
-    /// </summary>
-    /// <param name="systemName">The system name.</param>
-    /// <param name="mainAssemblyPath">The main assembly path.</param>
-    /// <param name="rules">The rules.</param>
-    /// <param name="privateAssemblies">The private assemblies.</param>
-    /// <param name="isCollectible">The is collectible.</param>
+    /// <summary>Creates a load context for one plugin folder.</summary>
+    /// <param name="systemName">The plugin's system name. It becomes part of the context name.</param>
+    /// <param name="mainAssemblyPath">The full path of the plugin's main assembly. Dependencies are resolved from its folder.</param>
+    /// <param name="rules">Decides which assemblies come from the host.</param>
+    /// <param name="privateAssemblies">Assembly names that stay in this context even when the host has them.</param>
+    /// <param name="isCollectible">
+    /// <see langword="true"/> when the context may be unloaded. Install and uninstall of a plugin that is not already loaded use that.
+    /// The default keeps the context for the life of the process.
+    /// </param>
     public PluginLoadContext(
         string systemName,
         string mainAssemblyPath,
@@ -38,14 +39,10 @@ public sealed class PluginLoadContext : AssemblyLoadContext
         this.privateAssemblies = privateAssemblies;
     }
 
-    /// <summary>
-    /// Gets the system name.
-    /// </summary>
+    /// <summary>The plugin this context was created for.</summary>
     public string SystemName { get; }
 
-    /// <summary>
-    /// Gets the main assembly path.
-    /// </summary>
+    /// <summary>The full path of the assembly passed to <see cref="LoadMainAssembly"/>.</summary>
     public string MainAssemblyPath { get; }
 
     /// <summary>Loads the plugin's main assembly into this context.</summary>

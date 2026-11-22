@@ -2,31 +2,23 @@ using Heroicsoft.NetForge.Components.Navigation;
 
 namespace Pluginz.Components;
 
-/// <summary>
-/// Represents the pluginz menu contributor.
-/// </summary>
+/// <summary>Adds a Plugins link to the host menu.</summary>
 public sealed class PluginzMenuContributor : INetForgeMenuContributor
 {
-    /// <summary>
-    /// The contributor name constant.
-    /// </summary>
+    /// <summary>The contributor name passed to <c>AddContributor</c>. The value is <c>Pluginz</c>.</summary>
     public const string ContributorName = "Pluginz";
 
-    /// <summary>
-    /// Gets the name.
-    /// </summary>
+    /// <summary>The contributor name. The value is <c>Pluginz</c>.</summary>
     public string Name => ContributorName;
 
-    /// <summary>
-    /// Gets the default menu.
-    /// </summary>
+    /// <summary>The menu used when the host does not place this contributor. The value is <c>Settings</c>.</summary>
     public string DefaultMenu => "Settings";
 
     /// <summary>
-    /// Performs the contribute operation.
+    /// Adds one Plugins item. It points at <see cref="PluginzRoutes.Plugins"/>, matches that page and the browse page, and uses the collection icon.
     /// </summary>
-    /// <param name="group">The group.</param>
-    /// <param name="configure">The configure.</param>
+    /// <param name="group">The menu group that receives the item.</param>
+    /// <param name="configure">Adjusts the item after the defaults are set. <see langword="null"/> keeps the title Plugins.</param>
     public void Contribute(INetForgeMenuGroupBuilder group, Action<NetForgeMenuItemOptions>? configure) => group.AddCustom(item =>
     {
         item.Title = "Plugins";
@@ -38,12 +30,13 @@ public sealed class PluginzMenuContributor : INetForgeMenuContributor
     });
 }
 
-/// <summary>
-/// Provides extension methods for pluginz menus.
-/// </summary>
+/// <summary>Places the Pluginz menu contributor on a menu group.</summary>
 public static class PluginzMenuExtensions
 {
-    /// <summary>Adds the Plugins link. The host can still retitle it.</summary>
+    /// <summary>Adds the Plugins link. The callback can retitle it.</summary>
+    /// <param name="group">The menu group.</param>
+    /// <param name="configure">Adjusts the item after the defaults are set. <see langword="null"/> keeps the title Plugins.</param>
+    /// <returns>The same menu group.</returns>
     public static INetForgeMenuGroupBuilder AddPluginz(
         this INetForgeMenuGroupBuilder group,
         Action<NetForgeMenuItemOptions>? configure = null) =>

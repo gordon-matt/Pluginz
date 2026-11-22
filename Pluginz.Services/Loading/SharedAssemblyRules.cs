@@ -13,26 +13,28 @@ public sealed class SharedAssemblyRules
 
     private readonly PluginIsolationOptions options;
 
-    /// <summary>
-    /// Initializes a new instance of the SharedAssemblyRules class.
-    /// </summary>
-    /// <param name="options">The options.</param>
-    /// <param name="catalog">The catalog.</param>
+    /// <summary>Creates the rules for one host.</summary>
+    /// <param name="options">Which assemblies are shared. Pluginz assemblies are shared whatever this says.</param>
+    /// <param name="catalog">The host's assemblies. <see langword="null"/> uses <see cref="HostAssemblyCatalog.Current"/>.</param>
     public SharedAssemblyRules(PluginIsolationOptions options, HostAssemblyCatalog? catalog = null)
     {
         this.options = options;
         Catalog = catalog ?? HostAssemblyCatalog.Current;
     }
 
-    /// <summary>
-    /// Gets the catalog.
-    /// </summary>
+    /// <summary>The host assemblies these rules consult.</summary>
     public HostAssemblyCatalog Catalog { get; }
 
     /// <summary>
-    /// True when the plugin must use the host's copy of <paramref name="assemblyName"/>. The loader still falls back
+    /// <see langword="true"/> when the plugin must use the host's copy of <paramref name="assemblyName"/>. The loader still falls back
     /// to the plugin's own copy when the host turns out not to have one.
     /// </summary>
+    /// <param name="assemblyName">The simple assembly name. An empty name returns <see langword="false"/>.</param>
+    /// <param name="privateAssemblies">
+    /// Names the plugin loads from its own folder. <see langword="null"/> means there are none.
+    /// Pluginz assemblies and framework assemblies are shared even when they are listed here.
+    /// </param>
+    /// <returns>Whether the loader should try the host's copy first.</returns>
     public bool IsShared(string assemblyName, IReadOnlyCollection<string>? privateAssemblies = null)
     {
         if (string.IsNullOrEmpty(assemblyName))
@@ -46,9 +48,12 @@ public sealed class SharedAssemblyRules
     }
 
     /// <summary>
-    /// True when a package dependency does not need to be copied into the plugin folder because the plugin would
+    /// <see langword="true"/> when a package dependency does not need to be copied into the plugin folder because the plugin would
     /// load the host's copy anyway.
     /// </summary>
+    /// <param name="assemblyName">The simple assembly name.</param>
+    /// <param name="privateAssemblies">Names the plugin loads from its own folder. <see langword="null"/> means there are none.</param>
+    /// <returns><see langword="true"/> when the assembly is shared and <see cref="Catalog"/> contains it.</returns>
     public bool IsProvidedByHost(string assemblyName, IReadOnlyCollection<string>? privateAssemblies = null) =>
         IsShared(assemblyName, privateAssemblies) && Catalog.Provides(assemblyName);
 }

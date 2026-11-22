@@ -6,9 +6,7 @@ namespace Pluginz;
 /// </summary>
 public sealed class PluginzOptions
 {
-    /// <summary>
-    /// The section name constant.
-    /// </summary>
+    /// <summary>The configuration section name, <c>Pluginz</c>.</summary>
     public const string SectionName = "Pluginz";
 
     /// <summary>The folder that holds one sub-folder per plugin. A relative path is relative to the content root.</summary>

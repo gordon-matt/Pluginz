@@ -5,24 +5,18 @@ public sealed class JsonPluginStateStore : IPluginStateStore
 {
     private readonly Lock gate = new();
 
-    /// <summary>
-    /// Initializes a new instance of the JsonPluginStateStore class.
-    /// </summary>
-    /// <param name="path">The path.</param>
+    /// <summary>Stores state in <paramref name="path"/>. The file is created on the first write.</summary>
+    /// <param name="path">The state file. A missing file is an empty document.</param>
     public JsonPluginStateStore(string path)
     {
         FilePath = path;
     }
 
-    /// <summary>
-    /// Gets the file path.
-    /// </summary>
+    /// <summary>The state file passed to the constructor.</summary>
     public string FilePath { get; }
 
-    /// <summary>
-    /// Loads the value.
-    /// </summary>
-    /// <returns>The plugin state document.</returns>
+    /// <inheritdoc/>
+    /// <exception cref="InvalidDataException">The file exists and is not valid JSON.</exception>
     public PluginStateDocument Load()
     {
         lock (gate)
@@ -31,10 +25,8 @@ public sealed class JsonPluginStateStore : IPluginStateStore
         }
     }
 
-    /// <summary>
-    /// Updates the value.
-    /// </summary>
-    /// <param name="change">The change.</param>
+    /// <inheritdoc/>
+    /// <exception cref="InvalidDataException">The file exists and is not valid JSON. The change is not applied.</exception>
     public void Update(Action<PluginStateDocument> change)
     {
         lock (gate)

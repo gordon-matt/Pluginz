@@ -3,56 +3,38 @@ using Microsoft.Extensions.Hosting;
 
 namespace Pluginz.Components.Pages;
 
-/// <summary>
-/// Represents the plugins.
-/// </summary>
+/// <summary>The installed-plugins page. It lists every plugin, edits overrides, and runs install, enable, upload, and delete.</summary>
 public partial class Plugins : IDisposable
 {
-    /// <summary>
-    /// Gets or sets the registry.
-    /// </summary>
+    /// <summary>Supplies the list and raises <see cref="IPluginRegistry.Changed"/> when a plugin changes.</summary>
     [Inject]
     public IPluginRegistry Registry { get; set; } = default!;
 
-    /// <summary>
-    /// Gets or sets the manager.
-    /// </summary>
+    /// <summary>Installs, uninstalls, enables, disables, updates, deletes, and rescans.</summary>
     [Inject]
     public IPluginManager Manager { get; set; } = default!;
 
-    /// <summary>
-    /// Gets or sets the archives.
-    /// </summary>
+    /// <summary>Accepts an uploaded zip when <see cref="PluginzOptions.AllowUpload"/> is on.</summary>
     [Inject]
     public IPluginArchiveInstaller Archives { get; set; } = default!;
 
-    /// <summary>
-    /// Gets or sets the options.
-    /// </summary>
+    /// <summary>Authentication, upload, and restart settings for this page.</summary>
     [Inject]
     public IOptions<PluginzOptions> Options { get; set; } = default!;
 
-    /// <summary>
-    /// Gets or sets the services.
-    /// </summary>
+    /// <summary>Used to check access and to resolve <see cref="IPluginPackageService"/> when NuGet is registered.</summary>
     [Inject]
     public IServiceProvider Services { get; set; } = default!;
 
-    /// <summary>
-    /// Gets or sets the lifetime.
-    /// </summary>
+    /// <summary>Stops the host when the administrator uses Restart and <see cref="PluginzOptions.AllowRestart"/> is on.</summary>
     [Inject]
     public IHostApplicationLifetime Lifetime { get; set; } = default!;
 
-    /// <summary>
-    /// Gets or sets the toasts.
-    /// </summary>
+    /// <summary>Shows the result of each change.</summary>
     [Inject]
     public ToastService Toasts { get; set; } = default!;
 
-    /// <summary>
-    /// Gets or sets the dialogs.
-    /// </summary>
+    /// <summary>Confirms uninstall and delete.</summary>
     [Inject]
     public DialogService Dialogs { get; set; } = default!;
 
@@ -100,9 +82,7 @@ public partial class Plugins : IDisposable
         loading = false;
     }
 
-    /// <summary>
-    /// Releases the resources used by this instance.
-    /// </summary>
+    /// <summary>Stops listening for plugin changes.</summary>
     public void Dispose() => Registry.Changed -= OnRegistryChanged;
 
     private void OnRegistryChanged(object? sender, PluginChangedEventArgs args) =>

@@ -30,15 +30,21 @@ public sealed class HostAssemblyCatalog
     public static HostAssemblyCatalog Current { get; } = new();
 
     /// <summary>Whether the host ships an assembly with this simple name.</summary>
+    /// <param name="assemblyName">The simple assembly name. The comparison ignores case.</param>
+    /// <returns><see langword="true"/> when that name is in the process's trusted platform assemblies.</returns>
     public bool Provides(string assemblyName) => paths.ContainsKey(assemblyName);
 
     /// <summary>Whether the assembly belongs to a shared framework such as Microsoft.NETCore.App or Microsoft.AspNetCore.App.</summary>
+    /// <param name="assemblyName">The simple assembly name. The comparison ignores case.</param>
+    /// <returns><see langword="true"/> when the host has the assembly and its file sits under the shared framework folder.</returns>
     public bool IsFramework(string assemblyName) =>
         frameworkRoot is not null
         && paths.TryGetValue(assemblyName, out string? path)
         && path.StartsWith(frameworkRoot, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>The file version of the host's copy of an assembly, or null when the host does not have it.</summary>
+    /// <param name="assemblyName">The simple assembly name. The comparison ignores case.</param>
+    /// <returns>The assembly version, or <see langword="null"/> when the file is missing or cannot be read.</returns>
     public Version? GetVersion(string assemblyName)
     {
         if (!paths.TryGetValue(assemblyName, out string? path))

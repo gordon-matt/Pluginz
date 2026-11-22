@@ -3,9 +3,7 @@ namespace Pluginz.Packages;
 /// <summary>Settings for installing plugins from NuGet. Bind them from the <c>Pluginz:NuGet</c> section.</summary>
 public sealed class PluginzNuGetOptions
 {
-    /// <summary>
-    /// The section name constant.
-    /// </summary>
+    /// <summary>The configuration section name, <c>Pluginz:NuGet</c>.</summary>
     public const string SectionName = "Pluginz:NuGet";
 
     /// <summary>The feeds to search and install from. When empty, nuget.org is used.</summary>
@@ -36,21 +34,18 @@ public sealed class PluginzNuGetOptions
 /// <summary>A NuGet feed. Either a v3 service index URL or the path of a folder that holds .nupkg files.</summary>
 public sealed class PluginPackageSource
 {
-    /// <summary>
-    /// Gets or sets the name.
-    /// </summary>
+    /// <summary>The name shown when a search or download reports this feed. A blank name uses <see cref="Url"/>.</summary>
     public string Name { get; set; } = string.Empty;
 
     /// <summary>
-    /// Gets or sets the URL.
+    /// A v3 service index URL, or a folder of <c>.nupkg</c> files.
+    /// A relative folder is resolved against the host content root.
     /// </summary>
     public string Url { get; set; } = string.Empty;
 
     /// <summary>For feeds that need basic authentication. Keep the password in a secret store, not in a settings file.</summary>
     public string? Username { get; set; }
 
-    /// <summary>
-    /// Gets or sets the password.
-    /// </summary>
+    /// <summary>The password for <see cref="Username"/>. It is sent as clear text to the NuGet client.</summary>
     public string? Password { get; set; }
 }
