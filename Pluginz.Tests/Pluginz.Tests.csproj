@@ -7,6 +7,7 @@
 
 	<ItemGroup>
 		<PackageReference Include="Heroicsoft.NetForge.Components" />
+		<PackageReference Include="Localize.Core" />
 		<PackageReference Include="Microsoft.AspNetCore.TestHost" />
 		<PackageReference Include="Microsoft.Extensions.Configuration" />
 		<PackageReference Include="Microsoft.Extensions.Logging" />

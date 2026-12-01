@@ -120,7 +120,7 @@ public sealed class PluginRuntime
                     services.RemoveAt(services.Count - 1);
                 }
 
-                Fail(entry, $"ConfigureServices failed: {ex.Message}", ex);
+                Fail(entry, PluginzText.Format(null, PluginzStrings.Errors.ConfigureFailed, ex.Message), ex);
             }
         }
 
@@ -220,7 +220,7 @@ public sealed class PluginRuntime
             }
             catch (Exception ex)
             {
-                Fail(entry, $"Loading failed: {ex.Message}", ex);
+                Fail(entry, PluginzText.Format(null, PluginzStrings.Errors.LoadFailed, ex.Message), ex);
 
                 if (Options.ThrowOnLoadFailure)
                 {
@@ -265,14 +265,14 @@ public sealed class PluginRuntime
             var found = active.FirstOrDefault(e => string.Equals(e.SystemName, dependency.SystemName, StringComparison.OrdinalIgnoreCase));
             if (found is null)
             {
-                problems.Add($"It requires plugin '{dependency.SystemName}', which is not installed and active.");
+                problems.Add(PluginzText.Format(null, PluginzStrings.Errors.RequiresPlugin, dependency.SystemName));
             }
             else if (dependency.Version is not null
                 && VersionRange.TryParse(dependency.Version, out var range)
                 && NuGetVersion.TryParse(found.Manifest.Version, out var version)
                 && !range.Satisfies(version))
             {
-                problems.Add($"It requires plugin '{dependency.SystemName}' {dependency.Version}, but {found.Manifest.Version} is installed.");
+                problems.Add(PluginzText.Format(null, PluginzStrings.Errors.RequiresVersion, dependency.SystemName, dependency.Version, found.Manifest.Version));
             }
         }
 
@@ -292,7 +292,7 @@ public sealed class PluginRuntime
             {
                 if (!done)
                 {
-                    entry.ActivationProblems.Add("It is part of a circular plugin dependency.");
+                    entry.ActivationProblems.Add(PluginzText.Format(null, PluginzStrings.Errors.Circular));
                 }
 
                 return;

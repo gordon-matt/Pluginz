@@ -7,15 +7,18 @@ namespace Pluginz.Management;
 internal sealed class PluginArchiveInstaller(
     PluginRuntime runtime,
     IPluginFolderInstaller folderInstaller,
-    ILogger<PluginArchiveInstaller> logger) : IPluginArchiveInstaller
+    ILogger<PluginArchiveInstaller> logger,
+    IServiceProvider services) : IPluginArchiveInstaller
 {
+    private string Text(string key, params object[] arguments) => PluginzText.Format(services, key, arguments);
+
     private const int MaxEntries = 10_000;
 
     public async Task<Result<PluginInfo>> InstallAsync(Stream archive, string? fileName = null, CancellationToken cancellationToken = default)
     {
         if (!runtime.Options.AllowUpload)
         {
-            return Result<PluginInfo>.Forbidden("Uploading plugins is turned off.");
+            return Result<PluginInfo>.Forbidden(Text(PluginzStrings.Errors.UploadOff));
         }
 
         string staging = Path.Combine(runtime.Paths.StagingRoot, Guid.NewGuid().ToString("N"));
@@ -32,7 +35,7 @@ internal sealed class PluginArchiveInstaller(
             string? root = FindRoot(staging);
             return root is null
                 ? Result<PluginInfo>.Invalid(new ValidationError(
-                    "Archive", $"The zip file has no {PluginNames.ManifestFileName}, and no folder with a matching assembly."))
+                    "Archive", Text(PluginzStrings.Errors.ZipNoManifest, PluginNames.ManifestFileName)))
                 : await folderInstaller.InstallAsync(
                 root,
                 new PluginOriginRecord { Origin = PluginOrigin.Archive, Source = fileName },
@@ -40,7 +43,7 @@ internal sealed class PluginArchiveInstaller(
         }
         catch (InvalidDataException ex)
         {
-            return Result<PluginInfo>.Invalid(new ValidationError("Archive", $"That is not a valid zip file. {ex.Message}"));
+            return Result<PluginInfo>.Invalid(new ValidationError("Archive", Text(PluginzStrings.Errors.InvalidZip, ex.Message)));
         }
         finally
         {
@@ -54,7 +57,7 @@ internal sealed class PluginArchiveInstaller(
 
         if (zip.Entries.Count > MaxEntries)
         {
-            return Result.Invalid(new ValidationError("Archive", "The zip file has too many files."));
+            return Result.Invalid(new ValidationError("Archive", Text(PluginzStrings.Errors.ZipTooMany)));
         }
 
         // Plugins are code, so the unpacked size is capped well above the upload size but far below a zip bomb.
@@ -70,7 +73,7 @@ internal sealed class PluginArchiveInstaller(
             if (!destination.StartsWith(stagingRoot, StringComparison.OrdinalIgnoreCase))
             {
                 logger.LogWarning("Rejected zip entry {Entry}: it points outside the staging folder", entry.FullName);
-                return Result.Invalid(new ValidationError("Archive", $"The zip file contains an unsafe path: {entry.FullName}"));
+                return Result.Invalid(new ValidationError("Archive", Text(PluginzStrings.Errors.UnsafePath, entry.FullName)));
             }
 
             if (string.IsNullOrEmpty(entry.Name))
@@ -91,7 +94,7 @@ internal sealed class PluginArchiveInstaller(
                 written += read;
                 if (written > maxBytes)
                 {
-                    return Result.Invalid(new ValidationError("Archive", "The zip file is too large when unpacked."));
+                    return Result.Invalid(new ValidationError("Archive", Text(PluginzStrings.Errors.ZipTooLarge)));
                 }
 
                 await target.WriteAsync(buffer.AsMemory(0, read), cancellationToken);

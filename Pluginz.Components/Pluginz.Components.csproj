@@ -4,13 +4,14 @@
 		<TargetFramework>net10.0</TargetFramework>
 		<RootNamespace>Pluginz.Components</RootNamespace>
 		<Description>Blazor admin for Pluginz. List, install, enable, upload and browse NuGet for plugins.</Description>
-		<PackageTags>plugins;plugin-framework;blazor;razor-class-library;admin-ui;nuget;aspnetcore;netforge</PackageTags>
+		<PackageTags>plugins;plugin-framework;blazor;razor-class-library;admin-ui;nuget;aspnetcore;netforge;localization</PackageTags>
 		<AddRazorSupportForMvc>true</AddRazorSupportForMvc>
 	</PropertyGroup>
 
 	<ItemGroup>
 		<FrameworkReference Include="Microsoft.AspNetCore.App" />
 		<PackageReference Include="Heroicsoft.NetForge.Components" />
+		<PackageReference Include="Localize.Components" />
 		<PackageReference Include="Heroicsoft.NetForge.Results" />
 	</ItemGroup>
 

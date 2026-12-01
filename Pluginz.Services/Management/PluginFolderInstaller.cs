@@ -5,20 +5,22 @@ using Pluginz.Registry;
 
 namespace Pluginz.Management;
 
-internal sealed class PluginFolderInstaller(PluginRuntime runtime, ILogger<PluginFolderInstaller> logger) : IPluginFolderInstaller
+internal sealed class PluginFolderInstaller(PluginRuntime runtime, ILogger<PluginFolderInstaller> logger, IServiceProvider services) : IPluginFolderInstaller
 {
+    private string Text(string key, params object[] arguments) => PluginzText.Format(services, key, arguments);
+
     public async Task<Result<PluginInfo>> InstallAsync(string sourceDirectory, PluginOriginRecord origin, CancellationToken cancellationToken = default)
     {
         var (manifest, problems) = runtime.Discovery.Inspect(sourceDirectory, Path.GetFileName(sourceDirectory));
         if (manifest is null || problems.Count > 0)
         {
-            return Result<PluginInfo>.Invalid(new ValidationError("Plugin", $"This is not a usable plugin. {string.Join(' ', problems)}"));
+            return Result<PluginInfo>.Invalid(new ValidationError("Plugin", Text(PluginzStrings.Errors.NotUsable, string.Join(' ', problems))));
         }
 
         var prefixes = runtime.Options.AllowedPrefixes;
         if (prefixes.Count > 0 && !prefixes.Any(prefix => manifest.SystemName.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)))
         {
-            return Result<PluginInfo>.Forbidden($"Plugins named '{manifest.SystemName}' are not allowed. Allowed prefixes: {string.Join(", ", prefixes)}.");
+            return Result<PluginInfo>.Forbidden(Text(PluginzStrings.Errors.PrefixDenied, manifest.SystemName, string.Join(", ", prefixes)));
         }
 
         await runtime.Gate.WaitAsync(cancellationToken);
@@ -68,7 +70,7 @@ internal sealed class PluginFolderInstaller(PluginRuntime runtime, ILogger<Plugi
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
                 logger.LogError(ex, "Could not put plugin {SystemName} in place", manifest.SystemName);
-                return Result<PluginInfo>.Error($"The plugin folder is in use and could not be replaced. {ex.Message}");
+                return Result<PluginInfo>.Error(Text(PluginzStrings.Errors.FolderBusy, ex.Message));
             }
 
             runtime.RegistryInternal.Refresh();

@@ -111,7 +111,7 @@ public partial class Browse
 
             if (wasInstalled)
             {
-                Toasts.Success($"{added.Value.FriendlyName} {package.Version} was downloaded. It replaces the running version after a restart.");
+                Toasts.Success(T[PluginzStrings.Browse.Replaced, added.Value.FriendlyName, package.Version]);
             }
             else
             {
@@ -119,11 +119,11 @@ public partial class Browse
                 var installed = await Manager.InstallAsync(added.Value.SystemName);
                 if (!installed.IsSuccess)
                 {
-                    Toasts.Warning($"{added.Value.FriendlyName} was downloaded but not installed. {installed.GetDisplayMessage()}");
+                    Toasts.Warning(T[PluginzStrings.Browse.NotInstalled, added.Value.FriendlyName, installed.GetDisplayMessage()]);
                 }
                 else
                 {
-                    Toasts.Success($"{added.Value.FriendlyName} is installed. It starts after a restart.");
+                    Toasts.Success(T[PluginzStrings.Notice.InstalledLater, added.Value.FriendlyName]);
                 }
             }
         }
@@ -148,7 +148,7 @@ public partial class Browse
                 return;
             }
 
-            Toasts.Success($"{added.Value.FriendlyName} {update.LatestVersion} was downloaded. It replaces the running version after a restart.");
+            Toasts.Success(T[PluginzStrings.Browse.Replaced, added.Value.FriendlyName, update.LatestVersion]);
         }
         finally
         {

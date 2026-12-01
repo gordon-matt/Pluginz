@@ -13,7 +13,11 @@ public static class ServiceCollectionExtensions
         /// <c>ForgeRouter.AdditionalAssemblies</c>.
         /// </summary>
         /// <returns>The same service collection.</returns>
-        /// <remarks>NetForge components are registered only when <see cref="ToastService"/> is not already registered.</remarks>
+        /// <remarks>
+        /// NetForge components are registered only when <see cref="ToastService"/> is not already registered.
+        /// <c>AddLocalizeLanguageSwitch</c> adds the language menu.
+        /// Call <c>UsePluginzComponents</c> and <c>MapPluginzComponents</c> so that menu can change the culture.
+        /// </remarks>
         /// <exception cref="InvalidOperationException"><c>AddPluginz</c> has not been called.</exception>
         public IServiceCollection AddPluginzComponents()
         {
@@ -26,6 +30,7 @@ public static class ServiceCollectionExtensions
             }
 
             services.AddNetForgeMenuContributor<PluginzMenuContributor>();
+            services.AddLocalizeLanguageSwitch();
             return services;
         }
     }

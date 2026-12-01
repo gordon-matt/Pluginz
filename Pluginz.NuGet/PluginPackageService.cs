@@ -19,17 +19,22 @@ internal sealed partial class PluginPackageService : IPluginPackageService
     private readonly PluginRuntime runtime;
     private readonly IPluginFolderInstaller folderInstaller;
     private readonly PluginzNuGetOptions options;
-    private readonly Microsoft.Extensions.Logging.ILogger logger;
+    private readonly ILogger logger;
     private readonly NuGet.Common.ILogger nugetLogger;
     private readonly NuGetFramework target;
     private readonly List<SourceRepository> repositories;
+    private readonly IServiceProvider services;
+
+    private string Text(string key, params object[] arguments) => PluginzText.Format(services, key, arguments);
 
     public PluginPackageService(
         PluginRuntime runtime,
         IPluginFolderInstaller folderInstaller,
         IOptions<PluginzNuGetOptions> options,
-        ILogger<PluginPackageService> logger)
+        ILogger<PluginPackageService> logger,
+        IServiceProvider services)
     {
+        this.services = services;
         this.runtime = runtime;
         this.folderInstaller = folderInstaller;
         this.options = options.Value;
@@ -100,7 +105,7 @@ internal sealed partial class PluginPackageService : IPluginPackageService
 
         if (found.Count == 0 && failures.Count == repositories.Count)
         {
-            return Result<IReadOnlyList<PluginPackageInfo>>.Error($"No feed could be searched. {string.Join(' ', failures)}");
+            return Result<IReadOnlyList<PluginPackageInfo>>.Error(Text(PluginzStrings.Errors.NoFeed, string.Join(' ', failures)));
         }
 
         var items = found.Values
@@ -125,7 +130,7 @@ internal sealed partial class PluginPackageService : IPluginPackageService
     {
         if (!IsValidPackageId(packageId))
         {
-            return Result<IReadOnlyList<string>>.Invalid(new ValidationError(nameof(packageId), "That is not a valid package id."));
+            return Result<IReadOnlyList<string>>.Invalid(new ValidationError(nameof(packageId), Text(PluginzStrings.Errors.BadPackageId)));
         }
 
         using var cache = new SourceCacheContext();
@@ -145,13 +150,13 @@ internal sealed partial class PluginPackageService : IPluginPackageService
     {
         if (!IsValidPackageId(packageId))
         {
-            return Result<PluginInfo>.Invalid(new ValidationError(nameof(packageId), "That is not a valid package id."));
+            return Result<PluginInfo>.Invalid(new ValidationError(nameof(packageId), Text(PluginzStrings.Errors.BadPackageId)));
         }
 
         NuGetVersion? wanted = null;
         if (!string.IsNullOrWhiteSpace(version) && !NuGetVersion.TryParse(version, out wanted))
         {
-            return Result<PluginInfo>.Invalid(new ValidationError(nameof(version), "That is not a valid version."));
+            return Result<PluginInfo>.Invalid(new ValidationError(nameof(version), Text(PluginzStrings.Errors.BadVersion)));
         }
 
         using var cache = new SourceCacheContext();
@@ -169,13 +174,13 @@ internal sealed partial class PluginPackageService : IPluginPackageService
 
                 if (wanted is null)
                 {
-                    return Result<PluginInfo>.NotFound($"Package '{packageId}' was not found on the configured feeds.");
+                    return Result<PluginInfo>.NotFound(Text(PluginzStrings.Errors.PackageMissing, packageId));
                 }
             }
 
             string? downloaded = await DownloadAsync(packageId, wanted, Path.Combine(staging, "package.nupkg"), cache, cancellationToken);
             return downloaded is null
-                ? Result<PluginInfo>.NotFound($"Package '{packageId}' {wanted.ToNormalizedString()} was not found on the configured feeds.")
+                ? Result<PluginInfo>.NotFound(Text(PluginzStrings.Errors.PackageVersionMissing, packageId, wanted.ToNormalizedString()))
                 : await InstallPackageAsync(Path.Combine(staging, "package.nupkg"), downloaded, staging, cache, cancellationToken);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
@@ -192,7 +197,7 @@ internal sealed partial class PluginPackageService : IPluginPackageService
     {
         if (!runtime.Options.AllowUpload)
         {
-            return Result<PluginInfo>.Forbidden("Uploading plugins is turned off.");
+            return Result<PluginInfo>.Forbidden(Text(PluginzStrings.Errors.UploadOff));
         }
 
         using var cache = new SourceCacheContext();
@@ -265,7 +270,7 @@ internal sealed partial class PluginPackageService : IPluginPackageService
     {
         if (new FileInfo(packagePath).Length > (long)options.MaxPackageMegabytes * 1024 * 1024)
         {
-            return Result<PluginInfo>.Invalid(new ValidationError("Package", $"The package is larger than {options.MaxPackageMegabytes} MB."));
+            return Result<PluginInfo>.Invalid(new ValidationError("Package", Text(PluginzStrings.Errors.PackageTooLarge, options.MaxPackageMegabytes)));
         }
 
         string pluginRoot = Path.Combine(staging, "plugin");
@@ -281,7 +286,7 @@ internal sealed partial class PluginPackageService : IPluginPackageService
         }
         catch (Exception ex) when (ex is PackagingException or InvalidDataException)
         {
-            return Result<PluginInfo>.Invalid(new ValidationError("Package", $"That is not a valid NuGet package. {ex.Message}"));
+            return Result<PluginInfo>.Invalid(new ValidationError("Package", Text(PluginzStrings.Errors.BadPackage, ex.Message)));
         }
 
         var assemblies = await PackageLayout.ExtractAssetsAsync(reader, target, pluginRoot, overwrite: true, cancellationToken);
@@ -292,8 +297,8 @@ internal sealed partial class PluginPackageService : IPluginPackageService
             return Result<PluginInfo>.Invalid(new ValidationError(
                 "Package",
                 assemblies.Count == 0
-                    ? $"'{identity.Id}' has no assemblies for {options.TargetFramework}, so it is not a plugin for this host."
-                    : $"The package has {assemblies.Count} assemblies. Add pluginz/plugin.json to the package and set \"assembly\"."));
+                    ? Text(PluginzStrings.Errors.NoAssemblies, identity.Id, options.TargetFramework)
+                    : Text(PluginzStrings.Errors.NeedManifest, assemblies.Count)));
         }
 
         var resolved = await AddDependenciesAsync(reader, manifest, pluginRoot, cache, cancellationToken);
@@ -355,7 +360,7 @@ internal sealed partial class PluginPackageService : IPluginPackageService
 
             if (++downloaded > options.MaxDependencyPackages)
             {
-                return Result.Error($"The plugin needs more than {options.MaxDependencyPackages} dependency packages. Stopped.");
+                return Result.Error(Text(PluginzStrings.Errors.TooManyDependencies, options.MaxDependencyPackages));
             }
 
             var range = dependency.VersionRange ?? VersionRange.All;
@@ -364,13 +369,13 @@ internal sealed partial class PluginPackageService : IPluginPackageService
 
             if (best is null)
             {
-                return Result.Error($"The dependency '{dependency.Id}' {range.OriginalString} was not found on the configured feeds.");
+                return Result.Error(Text(PluginzStrings.Errors.DependencyMissing, dependency.Id, range.OriginalString ?? string.Empty));
             }
 
             string path = Path.Combine(Path.GetDirectoryName(pluginRoot)!, $"dep-{Guid.NewGuid():N}.nupkg");
             if (await DownloadAsync(dependency.Id, best, path, cache, cancellationToken) is null)
             {
-                return Result.Error($"The dependency '{dependency.Id}' {best.ToNormalizedString()} could not be downloaded.");
+                return Result.Error(Text(PluginzStrings.Errors.DependencyFailed, dependency.Id, best.ToNormalizedString()));
             }
 
             await using var stream = File.OpenRead(path);
@@ -494,8 +499,8 @@ internal sealed partial class PluginPackageService : IPluginPackageService
 
         return ex switch
         {
-            InvalidDataException => Result<PluginInfo>.Invalid(new ValidationError("Package", ex.Message)),
-            _ => Result<PluginInfo>.Error($"Installing '{what}' failed. {ex.GetBaseException().Message}"),
+            InvalidDataException => Result<PluginInfo>.Invalid(new ValidationError("Package", Text(PluginzStrings.Errors.BadPackage, ex.Message))),
+            _ => Result<PluginInfo>.Error(Text(PluginzStrings.Errors.InstallError, what, ex.GetBaseException().Message)),
         };
     }
 

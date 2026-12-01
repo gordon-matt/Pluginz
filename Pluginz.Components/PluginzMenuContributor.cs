@@ -5,6 +5,10 @@ namespace Pluginz.Components;
 /// <summary>Adds a Plugins link to the host menu.</summary>
 public sealed class PluginzMenuContributor : INetForgeMenuContributor
 {
+    // The shared menu is built once, so this title stays the culture that was current then.
+    // The pages themselves follow the request culture.
+    private readonly IStringLocalizer T = new LanguagePackLocalizer([]);
+
     /// <summary>The contributor name passed to <c>AddContributor</c>. The value is <c>Pluginz</c>.</summary>
     public const string ContributorName = "Pluginz";
 
@@ -21,7 +25,7 @@ public sealed class PluginzMenuContributor : INetForgeMenuContributor
     /// <param name="configure">Adjusts the item after the defaults are set. <see langword="null"/> keeps the title Plugins.</param>
     public void Contribute(INetForgeMenuGroupBuilder group, Action<NetForgeMenuItemOptions>? configure) => group.AddCustom(item =>
     {
-        item.Title = "Plugins";
+        item.Title = T[PluginzStrings.Nav.Plugins];
         item.Url = PluginzRoutes.Plugins;
         item.Icon = "collection";
         item.MatchAll = true;

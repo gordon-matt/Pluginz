@@ -10,6 +10,8 @@ internal sealed class PluginDiscovery
     private readonly PluginzOptions options;
     private readonly Action<LogLevel, string, Exception?> log;
 
+    private static string Text(string key, params object[] arguments) => PluginzText.Format(null, key, arguments);
+
     public PluginDiscovery(PluginPaths paths, PluginzOptions options, Action<LogLevel, string, Exception?> log)
     {
         this.paths = paths;
@@ -161,7 +163,7 @@ internal sealed class PluginDiscovery
                 return new PluginManifest { SystemName = folderName, FriendlyName = folderName, Version = version };
             }
 
-            error = $"The folder has no {PluginNames.ManifestFileName}.";
+            error = Text(PluginzStrings.Errors.NoManifest, PluginNames.ManifestFileName);
             return null;
         }
 
@@ -170,7 +172,7 @@ internal sealed class PluginDiscovery
             var manifest = JsonSerializer.Deserialize<PluginManifest>(File.ReadAllText(manifestPath), PluginzJson.Options);
             if (manifest is null)
             {
-                error = $"{PluginNames.ManifestFileName} is empty.";
+                error = Text(PluginzStrings.Errors.ManifestEmpty, PluginNames.ManifestFileName);
                 return null;
             }
 
@@ -179,12 +181,12 @@ internal sealed class PluginDiscovery
         }
         catch (JsonException ex)
         {
-            error = $"{PluginNames.ManifestFileName} is not valid: {ex.Message}";
+            error = Text(PluginzStrings.Errors.ManifestInvalid, PluginNames.ManifestFileName, ex.Message);
             return null;
         }
         catch (IOException ex)
         {
-            error = $"{PluginNames.ManifestFileName} cannot be read: {ex.Message}";
+            error = Text(PluginzStrings.Errors.ManifestUnreadable, PluginNames.ManifestFileName, ex.Message);
             return null;
         }
     }
@@ -219,37 +221,37 @@ internal sealed class PluginDiscovery
 
         if (!PluginNames.IsValidSystemName(manifest.SystemName))
         {
-            problems.Add("systemName must start with a letter or digit and use only letters, digits, '.', '-' and '_'.");
+            problems.Add(Text(PluginzStrings.Errors.BadSystemName));
         }
         else if (requireFolderMatch && !string.Equals(manifest.SystemName, Path.GetFileName(directory), StringComparison.OrdinalIgnoreCase))
         {
-            problems.Add($"The folder name '{Path.GetFileName(directory)}' must match systemName '{manifest.SystemName}'.");
+            problems.Add(Text(PluginzStrings.Errors.FolderMismatch, Path.GetFileName(directory), manifest.SystemName));
         }
 
         if (!NuGetVersion.TryParse(manifest.Version, out _))
         {
-            problems.Add($"version '{manifest.Version}' is not a valid SemVer version.");
+            problems.Add(Text(PluginzStrings.Errors.BadSemVer, manifest.Version));
         }
 
         string assembly = manifest.AssemblyFileName;
         if (assembly.Contains("..", StringComparison.Ordinal) || Path.IsPathRooted(assembly) || assembly.Contains('/') || assembly.Contains('\\'))
         {
-            problems.Add("assembly must be a plain file name in the plugin folder.");
+            problems.Add(Text(PluginzStrings.Errors.BadAssembly));
         }
         else if (!File.Exists(Path.Combine(directory, assembly)))
         {
-            problems.Add($"The assembly '{assembly}' is missing.");
+            problems.Add(Text(PluginzStrings.Errors.AssemblyMissing, assembly));
         }
 
         if (manifest.HostVersion is not null)
         {
             if (!VersionRange.TryParse(manifest.HostVersion, out var range))
             {
-                problems.Add($"hostVersion '{manifest.HostVersion}' is not a valid version range.");
+                problems.Add(Text(PluginzStrings.Errors.BadHostRange, manifest.HostVersion));
             }
             else if (hostVersion is not null && !range.Satisfies(hostVersion))
             {
-                problems.Add($"The plugin needs host version {manifest.HostVersion}, but this host is {hostVersion}.");
+                problems.Add(Text(PluginzStrings.Errors.HostMismatch, manifest.HostVersion, hostVersion));
             }
         }
 
@@ -257,11 +259,11 @@ internal sealed class PluginDiscovery
         {
             if (!PluginNames.IsValidSystemName(dependency.SystemName))
             {
-                problems.Add($"Dependency '{dependency.SystemName}' is not a valid system name.");
+                problems.Add(Text(PluginzStrings.Errors.BadDependencyName, dependency.SystemName));
             }
             else if (dependency.Version is not null && !VersionRange.TryParse(dependency.Version, out _))
             {
-                problems.Add($"Dependency '{dependency.SystemName}' has an invalid version range '{dependency.Version}'.");
+                problems.Add(Text(PluginzStrings.Errors.BadDependencyRange, dependency.SystemName, dependency.Version));
             }
         }
 

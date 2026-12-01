@@ -1,41 +1,41 @@
 @page "/pluginz"
 
-<PageTitle>Plugins</PageTitle>
+<PageTitle>@T[PluginzStrings.Nav.Plugins]</PageTitle>
 
-<PageHeader Title="Plugins" Icon="collection" Description="Install, enable and configure the plugins this site loads. A change takes effect after a restart.">
+<PageHeader Title="@T[PluginzStrings.Nav.Plugins]" Icon="collection" Description="@T[PluginzStrings.List.Intro]">
     <Actions>
         @if (canManage)
         {
             @if (Packages is not null)
             {
-                <a class="nf-button nf-button-primary" href="@PluginzRoutes.Browse">Browse NuGet</a>
+                <a class="nf-button nf-button-primary" href="@PluginzRoutes.Browse">@T[PluginzStrings.List.Browse]</a>
             }
             @if (Options.Value.AllowUpload)
             {
-                <button type="button" class="nf-button" @onclick="ToggleUpload">Add from file</button>
+                <button type="button" class="nf-button" @onclick="ToggleUpload">@T[PluginzStrings.List.AddFile]</button>
             }
-            <button type="button" class="nf-button" @onclick="RescanAsync" disabled="@busy">Rescan</button>
+            <button type="button" class="nf-button" @onclick="RescanAsync" disabled="@busy">@T[PluginzStrings.List.Rescan]</button>
         }
     </Actions>
 </PageHeader>
 
 @if (loading)
 {
-    <p class="nf-muted">Loading.</p>
+    <p class="nf-muted">@T[PluginzStrings.Common.Loading]</p>
 }
 else if (denied)
 {
-    <EmptyState Icon="alert" Title="You can't see plugins" Description="Sign in with a role that is allowed to view them." />
+    <EmptyState Icon="alert" Title="@T[PluginzStrings.List.DeniedTitle]" Description="@T[PluginzStrings.List.DeniedBody]" />
 }
 else
 {
     @if (restartRequired)
     {
         <div class="pz-banner" role="status">
-            <span><strong>Restart needed.</strong> Plugins load when the site starts, so your changes apply after a restart.</span>
+            <span><strong>@T[PluginzStrings.List.RestartNeeded]</strong> @T[PluginzStrings.List.RestartBody]</span>
             @if (canManage && Options.Value.AllowRestart)
             {
-                <button type="button" class="nf-button nf-button-primary" @onclick="RestartAsync">Restart now</button>
+                <button type="button" class="nf-button nf-button-primary" @onclick="RestartAsync">@T[PluginzStrings.List.RestartNow]</button>
             }
         </div>
     }
@@ -43,46 +43,46 @@ else
     @if (showUpload && canManage)
     {
         <div class="nf-field">
-            <label for="plugin-file">Add a plugin from a file</label>
+            <label for="plugin-file">@T[PluginzStrings.List.UploadLabel]</label>
             <InputFile id="plugin-file" class="nf-input" OnChange="UploadAsync" accept=".zip,.nupkg" disabled="@busy" @key="uploadKey" />
-            <span class="nf-hint">A .zip of a plugin folder, or a NuGet .nupkg. The plugin is added but not installed. Plugins are code that runs inside this site, so add only ones you trust.</span>
+            <span class="nf-hint">@T[PluginzStrings.List.UploadHint]</span>
         </div>
     }
 
     <div class="pz-toolbar">
-        <SearchField Value="@search" ValueChanged="OnSearchChanged" Placeholder="Search plugins" />
+        <SearchField Value="@search" ValueChanged="OnSearchChanged" Placeholder="@T[PluginzStrings.List.Search]" />
         <div class="nf-chip-row">
-            <Chip Selected="@(filter == PluginFilter.All)" OnClick="() => SetFilter(PluginFilter.All)">All (@plugins.Count)</Chip>
-            <Chip Selected="@(filter == PluginFilter.Active)" OnClick="() => SetFilter(PluginFilter.Active)">Active (@Count(PluginFilter.Active))</Chip>
-            <Chip Selected="@(filter == PluginFilter.Available)" OnClick="() => SetFilter(PluginFilter.Available)">Not installed (@Count(PluginFilter.Available))</Chip>
-            <Chip Selected="@(filter == PluginFilter.Problems)" OnClick="() => SetFilter(PluginFilter.Problems)">Problems (@Count(PluginFilter.Problems))</Chip>
+            <Chip Selected="@(filter == PluginFilter.All)" OnClick="() => SetFilter(PluginFilter.All)">@T[PluginzStrings.List.All] (@plugins.Count)</Chip>
+            <Chip Selected="@(filter == PluginFilter.Active)" OnClick="() => SetFilter(PluginFilter.Active)">@T[PluginzStrings.Status.Active] (@Count(PluginFilter.Active))</Chip>
+            <Chip Selected="@(filter == PluginFilter.Available)" OnClick="() => SetFilter(PluginFilter.Available)">@T[PluginzStrings.Status.NotInstalled] (@Count(PluginFilter.Available))</Chip>
+            <Chip Selected="@(filter == PluginFilter.Problems)" OnClick="() => SetFilter(PluginFilter.Problems)">@T[PluginzStrings.List.Problems] (@Count(PluginFilter.Problems))</Chip>
         </div>
     </div>
 
     @if (loadError is not null)
     {
-        <EmptyState Icon="alert" Title="The plugins could not be read" Description="@loadError" />
+        <EmptyState Icon="alert" Title="@T[PluginzStrings.List.ReadFailed]" Description="@loadError" />
     }
     else if (plugins.Count == 0)
     {
-        <EmptyState Icon="collection" Title="No plugins yet">
-            <p>Copy a plugin folder into the plugins folder, add one from a file, or browse NuGet.</p>
+        <EmptyState Icon="collection" Title="@T[PluginzStrings.List.NoneTitle]">
+            <p>@T[PluginzStrings.List.NoneBody]</p>
         </EmptyState>
     }
     else if (visible.Count == 0)
     {
-        <EmptyState Icon="search" Title="Nothing matches" Description="Try another search or filter." />
+        <EmptyState Icon="search" Title="@T[PluginzStrings.List.NoMatchTitle]" Description="@T[PluginzStrings.List.NoMatchBody]" />
     }
     else
     {
         <Table>
             <thead>
                 <tr>
-                    <th>Plugin</th>
-                    <th>Version</th>
-                    <th>Group</th>
-                    <th>Source</th>
-                    <th>Status</th>
+                    <th>@T[PluginzStrings.Common.Plugin]</th>
+                    <th>@T[PluginzStrings.Common.Version]</th>
+                    <th>@T[PluginzStrings.Common.Group]</th>
+                    <th>@T[PluginzStrings.Common.Source]</th>
+                    <th>@T[PluginzStrings.Common.Status]</th>
                     <th></th>
                 </tr>
             </thead>
@@ -116,11 +116,11 @@ else
                             @plugin.Version
                             @if (plugin.PendingVersion is not null)
                             {
-                                <div class="nf-small nf-muted">next: @plugin.PendingVersion</div>
+                                <div class="nf-small nf-muted">@T[PluginzStrings.List.Next, plugin.PendingVersion]</div>
                             }
                             else if (plugin.LoadedVersion is not null)
                             {
-                                <div class="nf-small nf-muted">running: @plugin.LoadedVersion</div>
+                                <div class="nf-small nf-muted">@T[PluginzStrings.List.Running, plugin.LoadedVersion]</div>
                             }
                         </td>
                         <td>@(plugin.Group ?? "—")</td>
@@ -130,7 +130,7 @@ else
                             <div class="pz-actions">
                                 @if (plugin.IsActive && plugin.ConfigurationUrl is not null && plugin.Status == PluginStatus.Active)
                                 {
-                                    <a class="nf-button" href="@plugin.ConfigurationUrl">Configure</a>
+                                    <a class="nf-button" href="@plugin.ConfigurationUrl">@T[PluginzStrings.List.Configure]</a>
                                 }
                                 @if (canManage)
                                 {
@@ -138,27 +138,27 @@ else
                                     {
                                         @if (plugin.Status != PluginStatus.Incompatible)
                                         {
-                                            <button type="button" class="nf-button nf-button-primary" @onclick="() => InstallAsync(plugin)" disabled="@busy">Install</button>
+                                            <button type="button" class="nf-button nf-button-primary" @onclick="() => InstallAsync(plugin)" disabled="@busy">@T[PluginzStrings.Common.Install]</button>
                                         }
                                     }
                                     else
                                     {
                                         @if (plugin.IsEnabled)
                                         {
-                                            <button type="button" class="nf-button" @onclick="() => DisableAsync(plugin)" disabled="@busy">Disable</button>
+                                            <button type="button" class="nf-button" @onclick="() => DisableAsync(plugin)" disabled="@busy">@T[PluginzStrings.List.Disable]</button>
                                         }
                                         else
                                         {
-                                            <button type="button" class="nf-button" @onclick="() => EnableAsync(plugin)" disabled="@busy">Enable</button>
+                                            <button type="button" class="nf-button" @onclick="() => EnableAsync(plugin)" disabled="@busy">@T[PluginzStrings.List.Enable]</button>
                                         }
-                                        <button type="button" class="nf-button" @onclick="() => UninstallAsync(plugin)" disabled="@busy">Uninstall</button>
+                                        <button type="button" class="nf-button" @onclick="() => UninstallAsync(plugin)" disabled="@busy">@T[PluginzStrings.List.Uninstall]</button>
                                     }
                                     @if (!plugin.IsInstalled)
                                     {
-                                        <button type="button" class="nf-button nf-button-danger" @onclick="() => DeleteAsync(plugin)" disabled="@busy">Delete</button>
+                                        <button type="button" class="nf-button nf-button-danger" @onclick="() => DeleteAsync(plugin)" disabled="@busy">@T[PluginzStrings.Common.Delete]</button>
                                     }
                                 }
-                                <button type="button" class="nf-button" @onclick="() => Select(plugin)">Details</button>
+                                <button type="button" class="nf-button" @onclick="() => Select(plugin)">@T[PluginzStrings.List.Details]</button>
                             </div>
                         </td>
                     </tr>
@@ -174,7 +174,7 @@ else
         <Actions>
             @if (canManage)
             {
-                <button type="submit" form="plugin-form" class="nf-button nf-button-primary" disabled="@busy">Save</button>
+                <button type="submit" form="plugin-form" class="nf-button nf-button-primary" disabled="@busy">@T[PluginzStrings.Common.Save]</button>
             }
         </Actions>
         <ChildContent>
@@ -189,41 +189,41 @@ else
             }
 
             <dl class="nf-facts">
-                <dt>System name</dt>
+                <dt>@T[PluginzStrings.List.SystemName]</dt>
                 <dd class="nf-mono">@selected.SystemName</dd>
-                <dt>Version</dt>
+                <dt>@T[PluginzStrings.Common.Version]</dt>
                 <dd class="nf-mono">@selected.Version</dd>
-                <dt>Status</dt>
+                <dt>@T[PluginzStrings.Common.Status]</dt>
                 <dd><span class="nf-badge @StatusClass(selected)">@StatusText(selected)</span></dd>
                 @if (!string.IsNullOrWhiteSpace(selected.Author))
                 {
-                    <dt>Author</dt>
+                    <dt>@T[PluginzStrings.List.Author]</dt>
                     <dd>@selected.Author</dd>
                 }
                 @if (!string.IsNullOrWhiteSpace(selected.Group))
                 {
-                    <dt>Group</dt>
+                    <dt>@T[PluginzStrings.Common.Group]</dt>
                     <dd>@selected.Group</dd>
                 }
-                <dt>Source</dt>
+                <dt>@T[PluginzStrings.Common.Source]</dt>
                 <dd>@SourceText(selected)</dd>
                 @if (!string.IsNullOrWhiteSpace(selected.License))
                 {
-                    <dt>License</dt>
+                    <dt>@T[PluginzStrings.List.License]</dt>
                     <dd>@selected.License</dd>
                 }
                 @if (!string.IsNullOrWhiteSpace(selected.ProjectUrl))
                 {
-                    <dt>Project</dt>
+                    <dt>@T[PluginzStrings.List.Project]</dt>
                     <dd><a href="@selected.ProjectUrl" target="_blank" rel="noopener noreferrer">@selected.ProjectUrl</a></dd>
                 }
-                <dt>Assembly</dt>
+                <dt>@T[PluginzStrings.List.Assembly]</dt>
                 <dd class="nf-mono">@selected.AssemblyFileName</dd>
-                <dt>Folder</dt>
+                <dt>@T[PluginzStrings.List.Folder]</dt>
                 <dd class="nf-mono nf-small pz-path">@selected.DirectoryPath</dd>
                 @if (selected.Dependencies.Count > 0)
                 {
-                    <dt>Needs</dt>
+                    <dt>@T[PluginzStrings.List.Needs]</dt>
                     <dd>@string.Join(", ", selected.Dependencies.Select(d => d.Version is null ? d.SystemName : $"{d.SystemName} {d.Version}"))</dd>
                 }
             </dl>
@@ -236,20 +236,20 @@ else
             @if (canManage)
             {
                 <EditForm id="plugin-form" Model="form" OnValidSubmit="SaveAsync">
-                    <Field Label="Name" For="plugin-name">
+                    <Field Label="@T[PluginzStrings.Common.Name]" For="plugin-name">
                         <InputText id="plugin-name" class="nf-input" @bind-Value="form.FriendlyName" />
                     </Field>
-                    <Field Label="Order" For="plugin-order">
+                    <Field Label="@T[PluginzStrings.List.Order]" For="plugin-order">
                         <InputNumber id="plugin-order" class="nf-input" @bind-Value="displayOrder" />
-                        <span class="nf-hint">Plugins load in this order, after the plugins they depend on.</span>
+                        <span class="nf-hint">@T[PluginzStrings.List.OrderHint]</span>
                     </Field>
-                    <Field Label="Tenants" For="plugin-tenants">
-                        <InputText id="plugin-tenants" class="nf-input" @bind-Value="tenantsText" placeholder="Every tenant" />
-                        <span class="nf-hint">Comma separated. Leave empty to make the plugin available to every tenant.</span>
+                    <Field Label="@T[PluginzStrings.List.Tenants]" For="plugin-tenants">
+                        <InputText id="plugin-tenants" class="nf-input" @bind-Value="tenantsText" placeholder="@T[PluginzStrings.List.EveryTenant]" />
+                        <span class="nf-hint">@T[PluginzStrings.List.TenantsHint]</span>
                     </Field>
-                    <Field Label="Roles" For="plugin-roles">
-                        <InputText id="plugin-roles" class="nf-input" @bind-Value="rolesText" placeholder="Every role" />
-                        <span class="nf-hint">Comma separated. Leave empty to make the plugin available to every role.</span>
+                    <Field Label="@T[PluginzStrings.List.Roles]" For="plugin-roles">
+                        <InputText id="plugin-roles" class="nf-input" @bind-Value="rolesText" placeholder="@T[PluginzStrings.List.EveryRole]" />
+                        <span class="nf-hint">@T[PluginzStrings.List.RolesHint]</span>
                     </Field>
                 </EditForm>
             }

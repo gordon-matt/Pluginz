@@ -20,6 +20,10 @@ public static class ServiceCollectionExtensions
         /// <param name="configure">Changes the options after they are bound. <see langword="null"/> keeps the bound values.</param>
         /// <returns>The same service collection.</returns>
         /// <exception cref="ArgumentNullException"><paramref name="configuration"/> or <paramref name="environment"/> is <see langword="null"/>.</exception>
+        /// <remarks>
+        /// <c>AddLocalize(isLibrary: true)</c> supplies the invariant pack when the host has no localizer.
+        /// <c>AddLocalize</c> replaces that with the catalog, and a missing key still falls back to the pack.
+        /// </remarks>
         /// <exception cref="InvalidOperationException">Pluginz was already added, or a plugin failed to load while <see cref="PluginzOptions.ThrowOnLoadFailure"/> is set.</exception>
         /// <exception cref="InvalidDataException">The state file exists and is not valid JSON.</exception>
         public IServiceCollection AddPluginz(
@@ -34,6 +38,8 @@ public static class ServiceCollectionExtensions
             {
                 throw new InvalidOperationException("AddPluginz was already called.");
             }
+
+            services.AddLocalize(isLibrary: true);
 
             var options = new PluginzOptions();
             configuration.GetSection(PluginzOptions.SectionName).Bind(options);

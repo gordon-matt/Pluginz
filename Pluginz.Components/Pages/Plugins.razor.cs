@@ -164,44 +164,44 @@ public partial class Plugins : IDisposable
         form.Tenants = Split(tenantsText);
         form.Roles = Split(rolesText);
 
-        await RunAsync(() => Manager.UpdateAsync(form), "Saved.");
+        await RunAsync(() => Manager.UpdateAsync(form), T[PluginzStrings.Notice.Saved]);
     }
 
     private Task InstallAsync(PluginInfo plugin) =>
         RunAsync(() => Manager.InstallAsync(plugin.SystemName), result => result.IsActive
-            ? $"{plugin.FriendlyName} is installed."
-            : $"{plugin.FriendlyName} is installed. It starts after a restart.");
+            ? T[PluginzStrings.Notice.Installed, plugin.FriendlyName]
+            : T[PluginzStrings.Notice.InstalledLater, plugin.FriendlyName]);
 
     private Task EnableAsync(PluginInfo plugin) =>
         RunAsync(() => Manager.EnableAsync(plugin.SystemName), result => result.Status == PluginStatus.Active
-            ? $"{plugin.FriendlyName} is enabled."
-            : $"{plugin.FriendlyName} is enabled. It starts after a restart.");
+            ? T[PluginzStrings.Notice.Enabled, plugin.FriendlyName]
+            : T[PluginzStrings.Notice.EnabledLater, plugin.FriendlyName]);
 
     private Task DisableAsync(PluginInfo plugin) =>
         RunAsync(() => Manager.DisableAsync(plugin.SystemName), result => result.IsActive
-            ? $"{plugin.FriendlyName} is disabled. It stops after a restart."
-            : $"{plugin.FriendlyName} is disabled.");
+            ? T[PluginzStrings.Notice.DisabledLater, plugin.FriendlyName]
+            : T[PluginzStrings.Notice.Disabled, plugin.FriendlyName]);
 
     private async Task UninstallAsync(PluginInfo plugin)
     {
         bool confirmed = await Dialogs.ConfirmAsync(
-            $"Uninstall {plugin.FriendlyName}?",
-            "This runs the plugin's uninstall step. Its settings and data folder are kept. It stops after a restart.",
-            "Uninstall",
+            T[PluginzStrings.Notice.UninstallTitle, plugin.FriendlyName],
+            T[PluginzStrings.Notice.UninstallBody],
+            T[PluginzStrings.List.Uninstall],
             isDestructive: true);
 
         if (confirmed)
         {
-            await RunAsync(() => Manager.UninstallAsync(plugin.SystemName), $"{plugin.FriendlyName} is uninstalled.");
+            await RunAsync(() => Manager.UninstallAsync(plugin.SystemName), T[PluginzStrings.Notice.Uninstalled, plugin.FriendlyName]);
         }
     }
 
     private async Task DeleteAsync(PluginInfo plugin)
     {
         bool confirmed = await Dialogs.ConfirmAsync(
-            $"Delete {plugin.FriendlyName}?",
-            "The plugin's files are removed from the server. Add it again to get it back.",
-            "Delete",
+            T[PluginzStrings.Notice.DeleteTitle, plugin.FriendlyName],
+            T[PluginzStrings.Notice.DeleteBody],
+            T[PluginzStrings.Common.Delete],
             isDestructive: true);
 
         if (!confirmed)
@@ -224,7 +224,7 @@ public partial class Plugins : IDisposable
             selected = null;
         }
 
-        Toasts.Success($"{plugin.FriendlyName} was deleted.");
+        Toasts.Success(T[PluginzStrings.Notice.Deleted, plugin.FriendlyName]);
         Load();
     }
 
@@ -241,20 +241,20 @@ public partial class Plugins : IDisposable
         }
 
         Load();
-        Toasts.Info("The plugins folder was read again.");
+        Toasts.Info(T[PluginzStrings.Notice.Rescanned]);
     }
 
     private async Task RestartAsync()
     {
         bool confirmed = await Dialogs.ConfirmAsync(
-            "Restart the site?",
-            "Everyone is disconnected while it restarts.",
-            "Restart",
+            T[PluginzStrings.Notice.RestartTitle],
+            T[PluginzStrings.Notice.RestartBody],
+            T[PluginzStrings.Notice.Restart],
             isDestructive: true);
 
         if (confirmed)
         {
-            Toasts.Info("Restarting.");
+            Toasts.Info(T[PluginzStrings.Notice.Restarting]);
             Lifetime.StopApplication();
         }
     }
@@ -266,20 +266,20 @@ public partial class Plugins : IDisposable
 
         if (file.Size > maxBytes)
         {
-            Toasts.Error($"That file is larger than {Options.Value.MaxUploadMegabytes} MB.");
+            Toasts.Error(T[PluginzStrings.Notice.FileTooLarge, Options.Value.MaxUploadMegabytes]);
             return;
         }
 
         bool isPackage = file.Name.EndsWith(".nupkg", StringComparison.OrdinalIgnoreCase);
         if (!isPackage && !file.Name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
         {
-            Toasts.Error("Choose a .zip or a .nupkg file.");
+            Toasts.Error(T[PluginzStrings.Notice.ChooseArchive]);
             return;
         }
 
         if (isPackage && Packages is null)
         {
-            Toasts.Error("NuGet packages are not turned on for this site.");
+            Toasts.Error(T[PluginzStrings.Notice.NuGetOff]);
             return;
         }
 
@@ -308,7 +308,7 @@ public partial class Plugins : IDisposable
 
             showUpload = false;
             uploadKey++;
-            Toasts.Success($"{added.Value.FriendlyName} was added. Install it to use it.");
+            Toasts.Success(T[PluginzStrings.Notice.Added, added.Value.FriendlyName]);
             Load();
         }
         finally
@@ -344,22 +344,22 @@ public partial class Plugins : IDisposable
         plugin.IconUrl is not null
         && (plugin.IconUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase) || plugin.IconUrl.StartsWith("/", StringComparison.Ordinal));
 
-    private static string SourceText(PluginInfo plugin) => plugin.Origin switch
+    private string SourceText(PluginInfo plugin) => plugin.Origin switch
     {
-        PluginOrigin.NuGet => string.IsNullOrWhiteSpace(plugin.Source) ? "NuGet" : $"NuGet · {plugin.Source}",
-        PluginOrigin.Archive => string.IsNullOrWhiteSpace(plugin.Source) ? "Uploaded" : $"Uploaded · {plugin.Source}",
-        _ => "Folder",
+        PluginOrigin.NuGet => string.IsNullOrWhiteSpace(plugin.Source) ? T[PluginzStrings.Origin.NuGet] : T[PluginzStrings.Origin.NuGetFrom, plugin.Source],
+        PluginOrigin.Archive => string.IsNullOrWhiteSpace(plugin.Source) ? T[PluginzStrings.Origin.Uploaded] : T[PluginzStrings.Origin.UploadedFrom, plugin.Source],
+        _ => T[PluginzStrings.Origin.Folder],
     };
 
-    private static string StatusText(PluginInfo plugin) => plugin.Status switch
+    private string StatusText(PluginInfo plugin) => plugin.Status switch
     {
-        PluginStatus.Active => "Active",
-        PluginStatus.PendingActivation => "Starts after restart",
-        PluginStatus.PendingDeactivation => "Stops after restart",
-        PluginStatus.Disabled => "Disabled",
-        PluginStatus.Failed => "Failed",
-        PluginStatus.Incompatible => "Incompatible",
-        _ => "Not installed",
+        PluginStatus.Active => T[PluginzStrings.Status.Active],
+        PluginStatus.PendingActivation => T[PluginzStrings.Status.PendingStart],
+        PluginStatus.PendingDeactivation => T[PluginzStrings.Status.PendingStop],
+        PluginStatus.Disabled => T[PluginzStrings.Status.Disabled],
+        PluginStatus.Failed => T[PluginzStrings.Status.Failed],
+        PluginStatus.Incompatible => T[PluginzStrings.Status.Incompatible],
+        _ => T[PluginzStrings.Status.NotInstalled],
     };
 
     private static string StatusClass(PluginInfo plugin) => plugin.Status switch

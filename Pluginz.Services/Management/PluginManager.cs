@@ -11,17 +11,19 @@ internal sealed class PluginManager(PluginRuntime runtime, IServiceProvider serv
 
     private PluginRegistry Registry => runtime.RegistryInternal;
 
+    private string Text(string key, params object[] arguments) => PluginzText.Format(services, key, arguments);
+
     public Task<Result<PluginInfo>> InstallAsync(string systemName, CancellationToken cancellationToken = default) =>
         RunAsync(systemName, async entry =>
         {
             if (entry.Problems.Count > 0)
             {
-                return Invalid(systemName, $"It cannot be installed. {string.Join(' ', entry.Problems)}");
+                return Invalid(systemName, Text(PluginzStrings.Errors.CannotInstall, string.Join(' ', entry.Problems)));
             }
 
             if (entry.State.Installed)
             {
-                return Result<PluginInfo>.Conflict($"'{entry.FriendlyName}' is already installed.");
+                return Result<PluginInfo>.Conflict(Text(PluginzStrings.Errors.AlreadyInstalled, entry.FriendlyName));
             }
 
             string? missing = FindUnmetDependencies(entry);
@@ -37,7 +39,7 @@ internal sealed class PluginManager(PluginRuntime runtime, IServiceProvider serv
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 logger.LogError(ex, "The install step of plugin {SystemName} failed", systemName);
-                return Result<PluginInfo>.Error($"The install step of '{entry.FriendlyName}' failed: {ex.Message}");
+                return Result<PluginInfo>.Error(Text(PluginzStrings.Errors.InstallFailed, entry.FriendlyName, ex.Message));
             }
 
             runtime.StateStore.Update(document =>
@@ -58,13 +60,18 @@ internal sealed class PluginManager(PluginRuntime runtime, IServiceProvider serv
         {
             if (!entry.State.Installed)
             {
-                return Result<PluginInfo>.Conflict($"'{entry.FriendlyName}' is not installed.");
+                return Result<PluginInfo>.Conflict(Text(PluginzStrings.Errors.NotInstalled, entry.FriendlyName));
             }
 
             var dependents = FindDependents(entry, installedOnly: true);
             if (dependents.Count > 0)
             {
-                return Invalid(systemName, $"Uninstall {string.Join(", ", dependents)} first. {(dependents.Count == 1 ? "It depends" : "They depend")} on '{entry.FriendlyName}'.");
+                return Invalid(
+                    systemName,
+                    Text(
+                        dependents.Count == 1 ? PluginzStrings.Errors.UninstallFirstOne : PluginzStrings.Errors.UninstallFirstMany,
+                        string.Join(", ", dependents),
+                        entry.FriendlyName));
             }
 
             try
@@ -76,7 +83,7 @@ internal sealed class PluginManager(PluginRuntime runtime, IServiceProvider serv
                 if (entry.Instance is not null)
                 {
                     logger.LogError(ex, "The uninstall step of plugin {SystemName} failed", systemName);
-                    return Result<PluginInfo>.Error($"The uninstall step of '{entry.FriendlyName}' failed: {ex.Message}");
+                    return Result<PluginInfo>.Error(Text(PluginzStrings.Errors.UninstallFailed, entry.FriendlyName, ex.Message));
                 }
 
                 // The plugin could not even be loaded. Do not trap the administrator with a plugin that cannot be removed.
@@ -99,12 +106,12 @@ internal sealed class PluginManager(PluginRuntime runtime, IServiceProvider serv
         {
             if (!entry.State.Installed)
             {
-                return Task.FromResult(Result<PluginInfo>.Conflict($"Install '{entry.FriendlyName}' first."));
+                return Task.FromResult(Result<PluginInfo>.Conflict(Text(PluginzStrings.Errors.InstallFirst, entry.FriendlyName)));
             }
 
             if (entry.State.Enabled)
             {
-                return Task.FromResult(Result<PluginInfo>.Conflict($"'{entry.FriendlyName}' is already enabled."));
+                return Task.FromResult(Result<PluginInfo>.Conflict(Text(PluginzStrings.Errors.AlreadyEnabled, entry.FriendlyName)));
             }
 
             string? missing = FindUnmetDependencies(entry);
@@ -123,13 +130,18 @@ internal sealed class PluginManager(PluginRuntime runtime, IServiceProvider serv
         {
             if (!entry.State.Installed || !entry.State.Enabled)
             {
-                return Task.FromResult(Result<PluginInfo>.Conflict($"'{entry.FriendlyName}' is not enabled."));
+                return Task.FromResult(Result<PluginInfo>.Conflict(Text(PluginzStrings.Errors.NotEnabled, entry.FriendlyName)));
             }
 
             var dependents = FindDependents(entry, installedOnly: false).Where(name => IsEnabled(name)).ToList();
             if (dependents.Count > 0)
             {
-                return Task.FromResult(Invalid(systemName, $"Disable {string.Join(", ", dependents)} first. {(dependents.Count == 1 ? "It depends" : "They depend")} on '{entry.FriendlyName}'."));
+                return Task.FromResult(Invalid(
+                    systemName,
+                    Text(
+                        dependents.Count == 1 ? PluginzStrings.Errors.DisableFirstOne : PluginzStrings.Errors.DisableFirstMany,
+                        string.Join(", ", dependents),
+                        entry.FriendlyName)));
             }
 
             runtime.StateStore.Update(document => document.GetOrAdd(entry.SystemName).Enabled = false);
@@ -146,7 +158,7 @@ internal sealed class PluginManager(PluginRuntime runtime, IServiceProvider serv
             string? name = form.FriendlyName?.Trim();
             if (name is { Length: > MaxNameLength })
             {
-                return Task.FromResult(Result<PluginInfo>.Invalid(new ValidationError(nameof(form.FriendlyName), "That name is too long.")));
+                return Task.FromResult(Result<PluginInfo>.Invalid(new ValidationError(nameof(form.FriendlyName), Text(PluginzStrings.Errors.NameTooLong))));
             }
 
             // Keep an override only when it differs from the manifest, so that a plugin update can still change the rest.
@@ -176,23 +188,26 @@ internal sealed class PluginManager(PluginRuntime runtime, IServiceProvider serv
             var entry = Registry.FindEntry(systemName);
             if (entry is null)
             {
-                return Result.NotFound("That plugin is not in the list.");
+                return Result.NotFound(Text(PluginzStrings.Errors.NotInList));
             }
 
             if (entry.State.Installed)
             {
-                return Result.Conflict($"Uninstall '{entry.FriendlyName}' before deleting it.");
+                return Result.Conflict(Text(PluginzStrings.Errors.UninstallBeforeDelete, entry.FriendlyName));
             }
 
             if (entry.IsLoaded && !runtime.Options.ShadowCopy)
             {
-                return Result.Conflict($"'{entry.FriendlyName}' is still loaded from its folder. Restart the host, then delete it.");
+                return Result.Conflict(Text(PluginzStrings.Errors.StillLoaded, entry.FriendlyName));
             }
 
             var dependents = FindDependents(entry, installedOnly: false);
             if (dependents.Count > 0)
             {
-                return Result.Conflict($"{string.Join(", ", dependents)} depend{(dependents.Count == 1 ? "s" : string.Empty)} on '{entry.FriendlyName}'.");
+                return Result.Conflict(Text(
+                    dependents.Count == 1 ? PluginzStrings.Errors.DependsOne : PluginzStrings.Errors.DependsMany,
+                    string.Join(", ", dependents),
+                    entry.FriendlyName));
             }
 
             try
@@ -202,7 +217,7 @@ internal sealed class PluginManager(PluginRuntime runtime, IServiceProvider serv
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
                 logger.LogError(ex, "Could not delete the folder of plugin {SystemName}", systemName);
-                return Result.Error($"The files are in use and could not be deleted. {ex.Message}");
+                return Result.Error(Text(PluginzStrings.Errors.DeleteFailed, ex.Message));
             }
 
             runtime.StateStore.Update(document => document.Plugins.Remove(entry.SystemName));
@@ -240,7 +255,7 @@ internal sealed class PluginManager(PluginRuntime runtime, IServiceProvider serv
         {
             var entry = Registry.FindEntry(systemName);
             return entry is null
-                ? Result<PluginInfo>.NotFound("That plugin is not in the list.")
+                ? Result<PluginInfo>.NotFound(Text(PluginzStrings.Errors.NotInList))
                 : await action(entry);
         }
         finally
@@ -270,22 +285,22 @@ internal sealed class PluginManager(PluginRuntime runtime, IServiceProvider serv
             var found = Registry.FindEntry(dependency.SystemName);
             if (found is null)
             {
-                problems.Add($"'{dependency.SystemName}' is not available.");
+                problems.Add(Text(PluginzStrings.Errors.NotAvailable, dependency.SystemName));
             }
             else if (!found.State.Installed || !found.State.Enabled)
             {
-                problems.Add($"'{found.FriendlyName}' must be installed and enabled first.");
+                problems.Add(Text(PluginzStrings.Errors.EnableFirst, found.FriendlyName));
             }
             else if (dependency.Version is not null
                 && VersionRange.TryParse(dependency.Version, out var range)
                 && NuGetVersion.TryParse(found.Manifest.Version, out var version)
                 && !range.Satisfies(version))
             {
-                problems.Add($"'{found.FriendlyName}' must be {dependency.Version}, but it is {found.Manifest.Version}.");
+                problems.Add(Text(PluginzStrings.Errors.WrongVersion, found.FriendlyName, dependency.Version, found.Manifest.Version));
             }
         }
 
-        return problems.Count == 0 ? null : $"{entry.FriendlyName} needs: {string.Join(' ', problems)}";
+        return problems.Count == 0 ? null : Text(PluginzStrings.Errors.Needs, entry.FriendlyName, string.Join(' ', problems));
     }
 
     private List<string> FindDependents(PluginEntry entry, bool installedOnly) => Registry.Read(entries => entries

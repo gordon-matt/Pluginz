@@ -50,9 +50,11 @@ var app = builder.Build();
 app.UseStaticFiles();
 app.MapStaticAssets();
 app.MapNetForgeAssets();
+app.UsePluginzComponents();
 app.UsePluginz();
 app.UseAntiforgery();
 app.MapControllers();
+app.MapPluginzComponents();
 app.MapPluginz();
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode()
