@@ -56,7 +56,7 @@ app.Run();
 
 The router needs the same assemblies. Inject `IPluginWebAssemblies` into `Routes.razor` and pass `Assemblies` to `AdditionalAssemblies`. See `Pluginz.Demo/Components/Routes.razor`.
 
-The admin ships language packs for the same cultures as IdentityNexus. `UsePluginzComponents` reads the culture cookie and `MapPluginzComponents` maps the switch used by the language menu. A host that calls `AddLocalize()` can override any `Pluginz/` key; a missing key still falls back to the pack.
+The admin ships language packs for its interface. `UsePluginzComponents` reads the culture cookie and `MapPluginzComponents` maps the switch used by the language menu. A host that calls `AddLocalize()` can override any `Pluginz/` key; a missing key still falls back to the pack.
 
 Settings come from the `Pluginz` section (`appsettings.json`) and from the `Action<PluginzOptions>` you pass:
 
